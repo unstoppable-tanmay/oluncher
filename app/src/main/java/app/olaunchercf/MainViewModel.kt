@@ -33,6 +33,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val homeAppsAlignment = MutableLiveData(Pair(prefs.homeAlignment, prefs.homeAlignmentBottom))
     val homeAppsCount = MutableLiveData(prefs.homeAppsNum)
     val pendingMindfulApp = MutableLiveData<AppModel?>(null)
+    val homeWidgetsVersion = MutableLiveData(0)
+
+    fun notifyWidgetsChanged() {
+        homeWidgetsVersion.value = (homeWidgetsVersion.value ?: 0) + 1
+    }
 
     fun selectedApp(appModel: AppModel, flag: AppDrawerFlag, n: Int = 0) {
         when (flag) {

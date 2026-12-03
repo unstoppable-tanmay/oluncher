@@ -64,46 +64,7 @@ class SettingsFragment : Fragment() {
     private lateinit var viewModel: MainViewModel
     private lateinit var deviceManager: DevicePolicyManager
     private lateinit var componentName: ComponentName
-    private lateinit var appWidgetManager: AppWidgetManager
     private lateinit var appWidgetHost: AppWidgetHost
-
-    private val configureWidgetLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val widgetId = result.data?.getIntExtra(
-            AppWidgetManager.EXTRA_APPWIDGET_ID,
-            AppWidgetManager.INVALID_APPWIDGET_ID
-        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        if (result.resultCode == Activity.RESULT_OK && widgetId > 0) {
-            saveSelectedWidget(widgetId)
-        } else if (widgetId > 0) {
-            appWidgetHost.deleteAppWidgetId(widgetId)
-        }
-    }
-
-    private val pickWidgetLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val data = result.data ?: return@registerForActivityResult
-        val widgetId = data.getIntExtra(
-            AppWidgetManager.EXTRA_APPWIDGET_ID,
-            AppWidgetManager.INVALID_APPWIDGET_ID
-        )
-        if (result.resultCode != Activity.RESULT_OK || widgetId <= 0) {
-            if (widgetId > 0) appWidgetHost.deleteAppWidgetId(widgetId)
-            return@registerForActivityResult
-        }
-        val info = appWidgetManager.getAppWidgetInfo(widgetId)
-        if (info?.configure != null) {
-            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
-                component = info.configure
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-            }
-            configureWidgetLauncher.launch(intent)
-        } else {
-            saveSelectedWidget(widgetId)
-        }
-    }
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
@@ -254,12 +215,26 @@ class SettingsFragment : Fragment() {
             SettingsArea(title = stringResource(R.string.widget_section),
                 selected = selected,
                 items = arrayOf(
+                    { open, onChange ->
+                        SettingsNumberItem(
+                            title = stringResource(R.string.home_pages_count),
+                            open = open,
+                            onChange = onChange,
+                            currentSelection = remember { mutableStateOf(prefs.homePageCount) },
+                            min = 1,
+                            max = 5,
+                            onSelect = { count ->
+                                prefs.homePageCount = count
+                                viewModel.notifyWidgetsChanged()
+                            }
+                        )
+                    },
                     { _, _ ->
                         SettingsTwoButtonRow(
                             firstButtonText = stringResource(R.string.add_widget),
-                            secondButtonText = stringResource(R.string.remove_widget),
-                            firstButtonAction = { pickWidget() },
-                            secondButtonAction = { removeWidget() }
+                            secondButtonText = stringResource(R.string.add_widget_page2),
+                            firstButtonAction = { openWidgetPicker(0) },
+                            secondButtonAction = { openWidgetPicker(1) }
                         )
                     }
                 )
@@ -462,7 +437,6 @@ class SettingsFragment : Fragment() {
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         componentName = ComponentName(requireContext(), DeviceAdmin::class.java)
-        appWidgetManager = AppWidgetManager.getInstance(requireContext())
         appWidgetHost = AppWidgetHost(requireContext(), Constants.APPWIDGET_HOST_ID)
         checkAdminPermission()
     }
@@ -521,29 +495,9 @@ class SettingsFragment : Fragment() {
         )
     }
 
-    private fun pickWidget() {
-        val widgetId = appWidgetHost.allocateAppWidgetId()
-        val pickIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-        }
-        pickWidgetLauncher.launch(pickIntent)
-    }
-
-    private fun saveSelectedWidget(widgetId: Int) {
-        val oldId = prefs.homeWidgetId
-        if (oldId > 0 && oldId != widgetId) {
-            appWidgetHost.deleteAppWidgetId(oldId)
-        }
-        prefs.homeWidgetId = widgetId
-    }
-
-    private fun removeWidget() {
-        val oldId = prefs.homeWidgetId
-        if (oldId > 0) {
-            appWidgetHost.deleteAppWidgetId(oldId)
-            prefs.homeWidgetId = -1
-            showToastShort(requireContext(), getString(R.string.widget_removed))
-        }
+    private fun openWidgetPicker(page: Int) {
+        WidgetPickerDialogFragment.newInstance(page)
+            .show(parentFragmentManager, "widget_picker")
     }
 
     private fun checkAdminPermission() {

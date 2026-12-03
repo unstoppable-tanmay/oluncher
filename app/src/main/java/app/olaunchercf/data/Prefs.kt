@@ -57,6 +57,8 @@ private const val TEXT_SIZE = "text_size"
 private const val MINDFUL_DELAY_SECONDS = "MINDFUL_DELAY_SECONDS"
 private const val MINDFUL_APPS = "MINDFUL_APPS"
 private const val HOME_WIDGET_ID = "HOME_WIDGET_ID"
+private const val HOME_WIDGETS = "HOME_WIDGETS"
+private const val HOME_PAGE_COUNT = "HOME_PAGE_COUNT"
 
 class Prefs(val context: Context) {
 
@@ -276,6 +278,24 @@ class Prefs(val context: Context) {
     var homeWidgetId: Int
         get() = prefs.getInt(HOME_WIDGET_ID, -1)
         set(value) = prefs.edit().putInt(HOME_WIDGET_ID, value).apply()
+
+    var homeWidgets: MutableList<HomeWidgetItem>
+        get() {
+            val json = prefs.getString(HOME_WIDGETS, null) ?: return mutableListOf()
+            return try {
+                val type = object : TypeToken<MutableList<HomeWidgetItem>>() {}.type
+                Gson().fromJson<MutableList<HomeWidgetItem>>(json, type) ?: mutableListOf()
+            } catch (_: Exception) {
+                mutableListOf()
+            }
+        }
+        set(value) {
+            prefs.edit().putString(HOME_WIDGETS, Gson().toJson(value)).apply()
+        }
+
+    var homePageCount: Int
+        get() = prefs.getInt(HOME_PAGE_COUNT, 2).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt(HOME_PAGE_COUNT, value.coerceAtLeast(1)).apply()
 
     var hiddenAppsUpdated: Boolean
         get() = prefs.getBoolean(HIDDEN_APPS_UPDATED, false)
