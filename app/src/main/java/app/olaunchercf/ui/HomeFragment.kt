@@ -240,29 +240,19 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             Action.ShowAppList -> showAppList(AppDrawerFlag.LaunchApp)
             Action.OpenApp -> {} // this should be handled in the respective onSwipe[Down,Right,Left] functions
             Action.OpenQuickSettings -> expandQuickSettings(requireContext())
-            Action.ShowRecents -> initActionService(requireContext())?.showRecents()
             Action.Disabled -> {}
         }
     }
 
     private fun lockPhone() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val actionService = ActionService.instance()
-            if (actionService != null) {
-                actionService.lockScreen()
-            } else {
-                openAccessibilitySettings(requireContext())
-            }
-        } else {
-            requireActivity().runOnUiThread {
-                try {
-                    deviceManager.lockNow()
-                } catch (e: SecurityException) {
-                    showToastLong(requireContext(), "App does not have the permission to lock the device")
-                } catch (e: Exception) {
-                    showToastLong(requireContext(), "Olauncher failed to lock device.\nPlease check your app settings.")
-                    prefs.lockModeOn = false
-                }
+        requireActivity().runOnUiThread {
+            try {
+                deviceManager.lockNow()
+            } catch (e: SecurityException) {
+                showToastLong(requireContext(), "App does not have the permission to lock the device")
+            } catch (e: Exception) {
+                showToastLong(requireContext(), "Olauncher failed to lock device.\nPlease check your app settings.")
+                prefs.lockModeOn = false
             }
         }
     }

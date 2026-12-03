@@ -227,7 +227,11 @@ class Prefs(val context: Context) {
             prefString,
             default.toString()
         ).toString()
-        return Constants.Action.valueOf(string)
+        return try {
+            Constants.Action.valueOf(string)
+        } catch (_: Exception) {
+            default
+        }
     }
 
     private fun storeAction(prefString: String, value: Constants.Action) {

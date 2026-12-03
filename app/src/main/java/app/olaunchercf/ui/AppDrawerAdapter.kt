@@ -108,12 +108,16 @@ class AppDrawerAdapter(
  *  */
                 val appFilteredList = (if (searchChars.isEmpty()) appsList
                 else appsList.filter { app ->
-                    if (app.appAlias.isEmpty()) {
-                        appLabelMatches(app.appLabel, searchChars)
-                    } else {
-                        appLabelMatches(app.appAlias, searchChars)
+                    val target = if (app.appAlias.isEmpty()) app.appLabel else app.appAlias
+                    appLabelMatches(target, searchChars)
+                }.sortedWith(compareBy<AppModel> { app ->
+                    val target = if (app.appAlias.isEmpty()) app.appLabel else app.appAlias
+                    when {
+                        target.equals(searchChars, ignoreCase = true) -> 0
+                        target.startsWith(searchChars, ignoreCase = true) -> 1
+                        else -> 2
                     }
-                } as MutableList<AppModel>)
+                }) as MutableList<AppModel>)
 
                 val filterResults = FilterResults()
                 filterResults.values = appFilteredList

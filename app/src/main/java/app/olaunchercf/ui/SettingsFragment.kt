@@ -438,8 +438,7 @@ class SettingsFragment : Fragment() {
 
     private fun checkAdminPermission() {
         val isAdmin: Boolean = deviceManager.isAdminActive(componentName)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
-            prefs.lockModeOn = isAdmin
+        prefs.lockModeOn = isAdmin
     }
 
     private fun updateHomeAppsNum(homeAppsNum: Int) {

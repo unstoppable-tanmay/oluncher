@@ -284,34 +284,6 @@ fun isTablet(context: Context): Boolean {
     return false
 }
 
-fun initActionService(context: Context): ActionService? {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        val actionService = ActionService.instance()
-        if (actionService != null) {
-            return actionService
-        } else {
-            openAccessibilitySettings(context)
-        }
-    } else {
-        showToastLong(context, "This action requires Android P (9) or higher" )
-    }
-
-    return null
-}
-
-fun openAccessibilitySettings(context: Context) {
-    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-    val cs = ComponentName(context.packageName, ActionService::class.java.name).flattenToString()
-    val bundle = Bundle()
-    bundle.putString(":settings:fragment_args_key", cs)
-    intent.apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        putExtra(":settings:fragment_args_key", cs)
-        putExtra(":settings:show_fragment_args", bundle)
-    }
-    context.startActivity(intent)
-}
-
 fun showStatusBar(activity: Activity) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         activity.window.insetsController?.show(WindowInsets.Type.statusBars())

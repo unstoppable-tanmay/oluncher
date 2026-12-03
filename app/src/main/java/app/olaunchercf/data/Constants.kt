@@ -162,7 +162,6 @@ object Constants {
         LockScreen,
         ShowAppList,
         OpenQuickSettings,
-        ShowRecents,
         ShowNotification;
 
         @Composable
@@ -173,7 +172,6 @@ object Constants {
                 ShowNotification -> stringResource(R.string.show_notifications)
                 ShowAppList -> stringResource(R.string.show_app_list)
                 OpenQuickSettings -> stringResource(R.string.open_quick_settings)
-                ShowRecents -> stringResource(R.string.show_recents)
                 Disabled -> stringResource(R.string.disabled)
             }
         }
