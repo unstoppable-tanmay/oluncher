@@ -56,6 +56,7 @@ private const val DOUBLE_TAP = "DOUBLE_TAP"
 private const val TEXT_SIZE = "text_size"
 private const val MINDFUL_DELAY_SECONDS = "MINDFUL_DELAY_SECONDS"
 private const val MINDFUL_APPS = "MINDFUL_APPS"
+private const val HOME_WIDGET_ID = "HOME_WIDGET_ID"
 
 class Prefs(val context: Context) {
 
@@ -271,6 +272,10 @@ class Prefs(val context: Context) {
     var mindfulApps: MutableSet<String>
         get() = prefs.getStringSet(MINDFUL_APPS, mutableSetOf())?.toMutableSet() ?: mutableSetOf()
         set(value) = prefs.edit().putStringSet(MINDFUL_APPS, value).apply()
+
+    var homeWidgetId: Int
+        get() = prefs.getInt(HOME_WIDGET_ID, -1)
+        set(value) = prefs.edit().putInt(HOME_WIDGET_ID, value).apply()
 
     var hiddenAppsUpdated: Boolean
         get() = prefs.getBoolean(HIDDEN_APPS_UPDATED, false)

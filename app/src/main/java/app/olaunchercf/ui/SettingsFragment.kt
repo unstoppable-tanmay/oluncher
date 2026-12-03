@@ -3,9 +3,12 @@ package app.olaunchercf.ui
 import SettingsTheme
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -61,6 +64,46 @@ class SettingsFragment : Fragment() {
     private lateinit var viewModel: MainViewModel
     private lateinit var deviceManager: DevicePolicyManager
     private lateinit var componentName: ComponentName
+    private lateinit var appWidgetManager: AppWidgetManager
+    private lateinit var appWidgetHost: AppWidgetHost
+
+    private val configureWidgetLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val widgetId = result.data?.getIntExtra(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        if (result.resultCode == Activity.RESULT_OK && widgetId > 0) {
+            saveSelectedWidget(widgetId)
+        } else if (widgetId > 0) {
+            appWidgetHost.deleteAppWidgetId(widgetId)
+        }
+    }
+
+    private val pickWidgetLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data ?: return@registerForActivityResult
+        val widgetId = data.getIntExtra(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        )
+        if (result.resultCode != Activity.RESULT_OK || widgetId <= 0) {
+            if (widgetId > 0) appWidgetHost.deleteAppWidgetId(widgetId)
+            return@registerForActivityResult
+        }
+        val info = appWidgetManager.getAppWidgetInfo(widgetId)
+        if (info?.configure != null) {
+            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                component = info.configure
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            }
+            configureWidgetLauncher.launch(intent)
+        } else {
+            saveSelectedWidget(widgetId)
+        }
+    }
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
@@ -206,6 +249,19 @@ class SettingsFragment : Fragment() {
                             onSelect = { secs -> prefs.mindfulDelaySeconds = secs }
                         )
                     },
+                )
+            )
+            SettingsArea(title = stringResource(R.string.widget_section),
+                selected = selected,
+                items = arrayOf(
+                    { _, _ ->
+                        SettingsTwoButtonRow(
+                            firstButtonText = stringResource(R.string.add_widget),
+                            secondButtonText = stringResource(R.string.remove_widget),
+                            firstButtonAction = { pickWidget() },
+                            secondButtonAction = { removeWidget() }
+                        )
+                    }
                 )
             )
             SettingsArea(title = stringResource(R.string.homescreen),
@@ -406,6 +462,8 @@ class SettingsFragment : Fragment() {
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         componentName = ComponentName(requireContext(), DeviceAdmin::class.java)
+        appWidgetManager = AppWidgetManager.getInstance(requireContext())
+        appWidgetHost = AppWidgetHost(requireContext(), Constants.APPWIDGET_HOST_ID)
         checkAdminPermission()
     }
 
@@ -461,6 +519,31 @@ class SettingsFragment : Fragment() {
             R.id.action_settingsFragment_to_appListFragment,
             bundleOf("flag" to AppDrawerFlag.MindfulApps.toString())
         )
+    }
+
+    private fun pickWidget() {
+        val widgetId = appWidgetHost.allocateAppWidgetId()
+        val pickIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        }
+        pickWidgetLauncher.launch(pickIntent)
+    }
+
+    private fun saveSelectedWidget(widgetId: Int) {
+        val oldId = prefs.homeWidgetId
+        if (oldId > 0 && oldId != widgetId) {
+            appWidgetHost.deleteAppWidgetId(oldId)
+        }
+        prefs.homeWidgetId = widgetId
+    }
+
+    private fun removeWidget() {
+        val oldId = prefs.homeWidgetId
+        if (oldId > 0) {
+            appWidgetHost.deleteAppWidgetId(oldId)
+            prefs.homeWidgetId = -1
+            showToastShort(requireContext(), getString(R.string.widget_removed))
+        }
     }
 
     private fun checkAdminPermission() {

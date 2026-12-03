@@ -35,6 +35,7 @@ object Constants {
 
     const val BACKUP_WRITE = 1
     const val BACKUP_READ = 2
+    const val APPWIDGET_HOST_ID = 1024
 
     enum class AppDrawerFlag {
         LaunchApp,

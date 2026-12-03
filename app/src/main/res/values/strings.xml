@@ -108,4 +108,9 @@
     <string name="mindful_delay_added">Added %1$s to delayed apps</string>
     <string name="mindful_delay_removed">Removed %1$s from delayed apps</string>
 
+    <string name="widget_section">Widget</string>
+    <string name="add_widget">Add Widget</string>
+    <string name="remove_widget">Remove Widget</string>
+    <string name="widget_removed">Widget removed</string>
+
 </resources>

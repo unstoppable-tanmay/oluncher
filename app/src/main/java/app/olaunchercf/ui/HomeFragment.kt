@@ -2,6 +2,8 @@ package app.olaunchercf.ui
 
 import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
@@ -21,6 +23,7 @@ import androidx.navigation.fragment.findNavController
 import app.olaunchercf.MainViewModel
 import app.olaunchercf.R
 import app.olaunchercf.data.AppModel
+import app.olaunchercf.data.Constants
 import app.olaunchercf.data.Constants.Action
 import app.olaunchercf.data.Constants.AppDrawerFlag
 import app.olaunchercf.data.Prefs
@@ -37,6 +40,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     private lateinit var viewModel: MainViewModel
     private lateinit var deviceManager: DevicePolicyManager
     private lateinit var vibrator: Vibrator
+    private lateinit var appWidgetManager: AppWidgetManager
+    private lateinit var appWidgetHost: AppWidgetHost
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
@@ -65,6 +70,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         vibrator = context?.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        appWidgetManager = AppWidgetManager.getInstance(requireContext())
+        appWidgetHost = AppWidgetHost(requireContext(), Constants.APPWIDGET_HOST_ID)
 
         initObservers()
 
@@ -79,6 +86,36 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.clock.textSize = prefs.textSize * 2.5f
         binding.date.textSize = prefs.textSize.toFloat()
 
+        try {
+            appWidgetHost.startListening()
+        } catch (_: Exception) {}
+        renderHomeWidget()
+    }
+
+    override fun onStop() {
+        try {
+            appWidgetHost.stopListening()
+        } catch (_: Exception) {}
+        super.onStop()
+    }
+
+    private fun renderHomeWidget() {
+        binding.widgetContainer.removeAllViews()
+        val widgetId = prefs.homeWidgetId
+        if (widgetId <= 0) {
+            binding.widgetContainer.visibility = View.GONE
+            return
+        }
+        val info = appWidgetManager.getAppWidgetInfo(widgetId)
+        if (info == null) {
+            prefs.homeWidgetId = -1
+            binding.widgetContainer.visibility = View.GONE
+            return
+        }
+        val hostView = appWidgetHost.createView(requireContext(), widgetId, info)
+        hostView.setAppWidget(widgetId, info)
+        binding.widgetContainer.addView(hostView)
+        binding.widgetContainer.visibility = View.VISIBLE
     }
 
     override fun onResume() {

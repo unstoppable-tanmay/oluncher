@@ -87,6 +87,16 @@
 
     </LinearLayout>
 
+    <!-- Home widget -->
+    <FrameLayout
+        android:id="@+id/widgetContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="40dp"
+        android:visibility="gone" />
+
     <!-- Set default launcher -->
     <TextView
         android:id="@+id/setDefaultLauncher"
