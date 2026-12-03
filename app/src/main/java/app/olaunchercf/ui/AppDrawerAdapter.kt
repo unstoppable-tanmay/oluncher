@@ -238,7 +238,9 @@ class AppDrawerAdapter(
                     appModel.appLabel
                 }
 
-                appTitle.text = appName
+                val isMindful = flag == AppDrawerFlag.MindfulApps &&
+                    Prefs(context).mindfulApps.contains(appModel.appPackage)
+                appTitle.text = if (isMindful) "$appName ⏳" else appName
 
                 // set current name as default text in EditText
                 appRenameEdit.text = Editable.Factory.getInstance().newEditable(appName)

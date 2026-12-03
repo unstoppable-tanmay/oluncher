@@ -7,15 +7,18 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.CountDownTimer
 import android.provider.Settings
 import android.util.Log
 import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.Navigation
+import app.olaunchercf.data.AppModel
 import app.olaunchercf.data.Constants
 import app.olaunchercf.data.Constants.value
 import app.olaunchercf.data.Prefs
@@ -110,6 +113,47 @@ class MainActivity : AppCompatActivity() {
         viewModel.showMessageDialog.observe(this) {
             showMessage(it)
         }
+        viewModel.pendingMindfulApp.observe(this) { appModel ->
+            if (appModel != null) showMindfulDelayDialog(appModel)
+        }
+    }
+
+    private fun showMindfulDelayDialog(appModel: AppModel) {
+        val delaySeconds = prefs.mindfulDelaySeconds
+        val appName = appModel.appAlias.ifEmpty { appModel.appLabel }
+        var timer: CountDownTimer? = null
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(appName)
+            .setMessage(getString(R.string.mindful_delay_prompt, appName, delaySeconds))
+            .setPositiveButton(R.string.mindful_delay_open_anyway) { _, _ ->
+                viewModel.clearPendingMindfulApp()
+                viewModel.launchAppDirectly(appModel)
+            }
+            .setNegativeButton(R.string.cancel) { d, _ ->
+                d.dismiss()
+            }
+            .setOnDismissListener {
+                timer?.cancel()
+                viewModel.clearPendingMindfulApp()
+            }
+            .create()
+
+        dialog.show()
+        val openButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        openButton.isEnabled = false
+
+        timer = object : CountDownTimer(delaySeconds * 1000L, 1000L) {
+            override fun onTick(millisUntilFinished: Long) {
+                val secsLeft = ((millisUntilFinished + 999L) / 1000L).toInt().coerceAtLeast(1)
+                dialog.setMessage(getString(R.string.mindful_delay_prompt, appName, secsLeft))
+            }
+
+            override fun onFinish() {
+                dialog.setMessage(getString(R.string.mindful_delay_ready, appName))
+                openButton.isEnabled = true
+            }
+        }.start()
     }
 
     @SuppressLint("SourceLockedOrientationActivity")

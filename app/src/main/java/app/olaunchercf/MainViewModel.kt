@@ -32,11 +32,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val clockAlignment = MutableLiveData(prefs.clockAlignment)
     val homeAppsAlignment = MutableLiveData(Pair(prefs.homeAlignment, prefs.homeAlignmentBottom))
     val homeAppsCount = MutableLiveData(prefs.homeAppsNum)
+    val pendingMindfulApp = MutableLiveData<AppModel?>(null)
 
     fun selectedApp(appModel: AppModel, flag: AppDrawerFlag, n: Int = 0) {
         when (flag) {
             AppDrawerFlag.LaunchApp, AppDrawerFlag.HiddenApps -> {
                 launchApp(appModel)
+            }
+            AppDrawerFlag.MindfulApps -> {
+                val updated = prefs.mindfulApps
+                if (updated.contains(appModel.appPackage)) {
+                    updated.remove(appModel.appPackage)
+                } else {
+                    updated.add(appModel.appPackage)
+                }
+                prefs.mindfulApps = updated
             }
             AppDrawerFlag.SetHomeApp -> {
                 prefs.setHomeAppModel(n, appModel)
@@ -60,6 +70,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun launchApp(appModel: AppModel) {
+        if (prefs.mindfulDelaySeconds > 0 && prefs.mindfulApps.contains(appModel.appPackage)) {
+            pendingMindfulApp.value = appModel
+            return
+        }
+        launchAppDirectly(appModel)
+    }
+
+    fun clearPendingMindfulApp() {
+        pendingMindfulApp.value = null
+    }
+
+    fun launchAppDirectly(appModel: AppModel) {
         val packageName = appModel.appPackage
         val appActivityName = appModel.appActivityName
         val userHandle = appModel.user

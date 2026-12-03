@@ -39,6 +39,7 @@ object Constants {
     enum class AppDrawerFlag {
         LaunchApp,
         HiddenApps,
+        MindfulApps,
         SetHomeApp,
         SetSwipeLeft,
         SetSwipeRight,

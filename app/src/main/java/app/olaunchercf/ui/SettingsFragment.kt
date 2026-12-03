@@ -121,6 +121,9 @@ class SettingsFragment : Fragment() {
                 SimpleTextButton(stringResource(R.string.hidden_apps) ) {
                     showHiddenApps()
                 }
+                SimpleTextButton(stringResource(R.string.mindful_delay_apps) ) {
+                    showMindfulApps()
+                }
                 SimpleTextButton(stringResource(changeLauncherText) ) {
                     resetDefaultLauncher(requireContext())
                 }
@@ -186,6 +189,22 @@ class SettingsFragment : Fragment() {
                             onChange = onChange,
                             state = remember { mutableStateOf(prefs.autoOpenApp) },
                         ) { toggleAutoOpenApp() }
+                    },
+                )
+            )
+            SettingsArea(title = stringResource(R.string.mindful_delay_section),
+                selected = selected,
+                items = arrayOf(
+                    { open, onChange ->
+                        SettingsNumberItem(
+                            title = stringResource(R.string.mindful_delay_seconds),
+                            open = open,
+                            onChange = onChange,
+                            currentSelection = remember { mutableStateOf(prefs.mindfulDelaySeconds) },
+                            min = 0,
+                            max = 15,
+                            onSelect = { secs -> prefs.mindfulDelaySeconds = secs }
+                        )
                     },
                 )
             )
@@ -436,6 +455,14 @@ class SettingsFragment : Fragment() {
         )
     }
 
+    private fun showMindfulApps() {
+        viewModel.getAppList(true)
+        findNavController().navigate(
+            R.id.action_settingsFragment_to_appListFragment,
+            bundleOf("flag" to AppDrawerFlag.MindfulApps.toString())
+        )
+    }
+
     private fun checkAdminPermission() {
         val isAdmin: Boolean = deviceManager.isAdminActive(componentName)
         prefs.lockModeOn = isAdmin
@@ -480,6 +507,7 @@ class SettingsFragment : Fragment() {
             AppDrawerFlag.SetDoubleTap -> prefs.doubleTapAction = action
             AppDrawerFlag.SetHomeApp,
                 AppDrawerFlag.HiddenApps,
+                AppDrawerFlag.MindfulApps,
                 AppDrawerFlag.LaunchApp -> {}
         }
 

@@ -27,6 +27,7 @@ import app.olaunchercf.data.Constants.AppDrawerFlag
 import app.olaunchercf.data.Prefs
 import app.olaunchercf.databinding.FragmentAppDrawerBinding
 import app.olaunchercf.helper.openAppInfo
+import app.olaunchercf.helper.showToastShort
 
 class AppDrawerFragment : Fragment() {
 
@@ -176,10 +177,18 @@ class AppDrawerFragment : Fragment() {
     private fun appClickListener(viewModel: MainViewModel, flag: AppDrawerFlag, n: Int = 0): (appModel: AppModel) -> Unit =
         { appModel ->
             viewModel.selectedApp(appModel, flag, n)
-            if (flag == AppDrawerFlag.LaunchApp || flag == AppDrawerFlag.HiddenApps)
-                findNavController().popBackStack(R.id.mainFragment, false)
-            else
-                findNavController().popBackStack()
+            when (flag) {
+                AppDrawerFlag.LaunchApp, AppDrawerFlag.HiddenApps ->
+                    findNavController().popBackStack(R.id.mainFragment, false)
+                AppDrawerFlag.MindfulApps -> {
+                    val appName = appModel.appAlias.ifEmpty { appModel.appLabel }
+                    val isAdded = Prefs(requireContext()).mindfulApps.contains(appModel.appPackage)
+                    val msgRes = if (isAdded) R.string.mindful_delay_added else R.string.mindful_delay_removed
+                    showToastShort(requireContext(), getString(msgRes, appName))
+                    binding.recyclerView.adapter?.notifyDataSetChanged()
+                }
+                else -> findNavController().popBackStack()
+            }
         }
 
     private fun appInfoListener(): (appModel: AppModel) -> Unit =

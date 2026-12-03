@@ -99,4 +99,13 @@
     <string name="load_backup">Load Backup</string>
     <string name="store_backup">Store Backup</string>
 
+    <string name="mindful_delay_section">Mindful Delay</string>
+    <string name="mindful_delay_seconds">Pause duration (seconds)</string>
+    <string name="mindful_delay_apps">Delayed apps</string>
+    <string name="mindful_delay_prompt">Take a breath before opening %1$s… (%2$ds)</string>
+    <string name="mindful_delay_ready">Ready to open %1$s</string>
+    <string name="mindful_delay_open_anyway">Open anyway</string>
+    <string name="mindful_delay_added">Added %1$s to delayed apps</string>
+    <string name="mindful_delay_removed">Removed %1$s from delayed apps</string>
+
 </resources>
