@@ -102,22 +102,18 @@ class AppDrawerAdapter(
     private fun createAppFilter(): Filter {
         return object : Filter() {
             override fun performFiltering(constraint: CharSequence?): FilterResults {
-                val searchChars = constraint.toString()
-/*                 val appFilteredList = (if (searchChars.isEmpty()) appsList
- *                 else appsList.filter { app -> appLabelMatches(app.appLabel, searchChars) } as MutableList<AppModel>)
- *  */
-                val appFilteredList = (if (searchChars.isEmpty()) appsList
-                else appsList.filter { app ->
-                    val target = if (app.appAlias.isEmpty()) app.appLabel else app.appAlias
-                    appLabelMatches(target, searchChars)
-                }.sortedWith(compareBy<AppModel> { app ->
-                    val target = if (app.appAlias.isEmpty()) app.appLabel else app.appAlias
-                    when {
-                        target.equals(searchChars, ignoreCase = true) -> 0
-                        target.startsWith(searchChars, ignoreCase = true) -> 1
-                        else -> 2
+                val searchChars = constraint?.toString().orEmpty()
+                val appFilteredList = if (searchChars.isEmpty()) {
+                    appsList
+                } else {
+                    appsList.mapNotNull { app ->
+                        val target = if (app.appAlias.isEmpty()) app.appLabel else app.appAlias
+                        matchScore(target, searchChars)?.let { score -> app to score }
                     }
-                }) as MutableList<AppModel>)
+                        .sortedBy { it.second }
+                        .map { it.first }
+                        .toMutableList()
+                }
 
                 val filterResults = FilterResults()
                 filterResults.values = appFilteredList
@@ -132,12 +128,52 @@ class AppDrawerAdapter(
         }
     }
 
-    private fun appLabelMatches(appLabel: String, searchChars: String): Boolean {
-        return (appLabel.contains(searchChars, true) or
-                Normalizer.normalize(appLabel, Normalizer.Form.NFD)
-                    .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
-                    .replace(Regex("[-_+,. ]"), "")
-                    .contains(searchChars, true))
+    private fun normalize(text: String): String {
+        return Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .lowercase()
+    }
+
+    private fun matchScore(appLabel: String, searchChars: String): Int? {
+        val label = normalize(appLabel)
+        val query = normalize(searchChars).trim()
+        if (query.isEmpty()) return 0
+
+        val compactLabel = label.replace(Regex("[-_+,. ]"), "")
+        val compactQuery = query.replace(Regex("[-_+,. ]"), "")
+
+        if (label == query || compactLabel == compactQuery) return 0
+        if (label.startsWith(query) || compactLabel.startsWith(compactQuery)) return 1
+
+        // Match against word initials / camelCase boundaries (e.g., "yt" -> "YouTube", "gm" -> "Google Maps")
+        val initials = buildString {
+            appLabel.forEachIndexed { idx, ch ->
+                if (idx == 0 || !appLabel[idx - 1].isLetterOrDigit() || (ch.isUpperCase() && appLabel[idx - 1].isLowerCase())) {
+                    if (ch.isLetterOrDigit()) append(ch.lowercaseChar())
+                }
+            }
+        }
+        if (compactQuery.length >= 2 && initials.startsWith(compactQuery)) return 2
+
+        if (label.contains(query) || compactLabel.contains(compactQuery)) return 3
+
+        // Ordered subsequence match for fuzzy queries (e.g., "ntflx" -> "Netflix")
+        if (compactQuery.length >= 2) {
+            var qIdx = 0
+            var totalGap = 0
+            var lastMatchIdx = -1
+            for (i in compactLabel.indices) {
+                if (compactLabel[i] == compactQuery[qIdx]) {
+                    if (lastMatchIdx != -1) totalGap += (i - lastMatchIdx - 1)
+                    lastMatchIdx = i
+                    qIdx++
+                    if (qIdx == compactQuery.length) {
+                        return 4 + totalGap
+                    }
+                }
+            }
+        }
+        return null
     }
 
     fun setAppList(appsList: MutableList<AppModel>) {
