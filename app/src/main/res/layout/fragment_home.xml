@@ -4,13 +4,17 @@
     android:id="@+id/mainLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:animateLayoutChanges="true"
     tools:context=".ui.HomeFragment">
 
-    <androidx.viewpager2.widget.ViewPager2
-        android:id="@+id/homePager"
+    <app.olaunchercf.ui.DirectionalViewPagerHost
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent">
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/homePager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </app.olaunchercf.ui.DirectionalViewPagerHost>
 
     <!-- Page indicator dots -->
     <LinearLayout
@@ -22,6 +26,42 @@
         android:gravity="center"
         android:orientation="horizontal"
         android:visibility="gone" />
+
+    <!-- Overview Edit Mode bottom bar -->
+    <LinearLayout
+        android:id="@+id/editModeBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/rounded_rectangle_dark"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/editWidgetsBtn"
+            style="@style/TextSmall"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingVertical="6dp"
+            android:text="Add Widget" />
+
+        <TextView
+            android:id="@+id/editSettingsBtn"
+            style="@style/TextSmall"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingVertical="6dp"
+            android:text="Settings" />
+    </LinearLayout>
 
     <!-- First run tips -->
     <LinearLayout

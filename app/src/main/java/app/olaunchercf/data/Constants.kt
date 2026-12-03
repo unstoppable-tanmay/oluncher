@@ -25,11 +25,12 @@ object Constants {
     const val FLAG_SET_CLICK_DATE_APP = 14*/
 
     const val REQUEST_CODE_ENABLE_ADMIN = 666
+    const val REQUEST_CODE_CONFIGURE_WIDGET = 777
 
     const val TRIPLE_TAP_DELAY_MS = 300
     const val LONG_PRESS_DELAY_MS = 500
 
-    const val MAX_HOME_APPS = 15
+    const val MAX_HOME_APPS = 25
     const val TEXT_SIZE_MIN = 10
     const val TEXT_SIZE_MAX = 60
 

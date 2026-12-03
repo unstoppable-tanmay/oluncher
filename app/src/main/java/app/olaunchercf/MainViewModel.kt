@@ -34,9 +34,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val homeAppsCount = MutableLiveData(prefs.homeAppsNum)
     val pendingMindfulApp = MutableLiveData<AppModel?>(null)
     val homeWidgetsVersion = MutableLiveData(0)
+    val pageConfigsVersion = MutableLiveData(0)
+    val scrollToFirstPage = MutableLiveData(0)
+    val exitHomeEditMode = MutableLiveData(0)
+
+    var pendingConfigureWidgetId: Int = -1
+    var pendingConfigurePage: Int = 0
+    var pendingConfigureCols: Int = 4
+    var pendingConfigureRows: Int = 2
 
     fun notifyWidgetsChanged() {
         homeWidgetsVersion.value = (homeWidgetsVersion.value ?: 0) + 1
+    }
+
+    fun notifyPageConfigChanged() {
+        pageConfigsVersion.value = (pageConfigsVersion.value ?: 0) + 1
+    }
+
+    fun requestScrollToFirstPage() {
+        scrollToFirstPage.value = (scrollToFirstPage.value ?: 0) + 1
+    }
+
+    fun requestExitHomeEditMode() {
+        exitHomeEditMode.value = (exitHomeEditMode.value ?: 0) + 1
     }
 
     fun selectedApp(appModel: AppModel, flag: AppDrawerFlag, n: Int = 0) {

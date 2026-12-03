@@ -40,6 +40,8 @@ class MainActivity : AppCompatActivity() {
     override fun onBackPressed() {
         if (navController.currentDestination?.id != R.id.mainFragment)
             super.onBackPressed()
+        else
+            viewModel.requestExitHomeEditMode()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +93,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent?) {
         backToHomeScreen()
+        viewModel.requestScrollToFirstPage()
         super.onNewIntent(intent)
     }
 
@@ -193,6 +196,29 @@ class MainActivity : AppCompatActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == Constants.REQUEST_CODE_CONFIGURE_WIDGET) {
+            val widgetId = viewModel.pendingConfigureWidgetId
+            viewModel.pendingConfigureWidgetId = -1
+            if (widgetId > 0) {
+                if (resultCode == Activity.RESULT_OK) {
+                    val current = prefs.homeWidgets
+                    current.add(
+                        app.olaunchercf.data.HomeWidgetItem(
+                            widgetId = widgetId,
+                            page = viewModel.pendingConfigurePage,
+                            colSpan = viewModel.pendingConfigureCols,
+                            rowSpan = viewModel.pendingConfigureRows
+                        )
+                    )
+                    prefs.homeWidgets = current
+                    viewModel.notifyWidgetsChanged()
+                } else {
+                    app.olaunchercf.helper.AppWidgetHostHolder.get(this).deleteAppWidgetId(widgetId)
+                }
+            }
+            return
+        }
 
         if (resultCode != Activity.RESULT_OK) {
             // showToastLong(applicationContext, "Intent Error")

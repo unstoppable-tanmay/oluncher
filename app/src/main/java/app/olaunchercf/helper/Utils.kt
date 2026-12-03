@@ -180,7 +180,34 @@ fun getUserHandleFromString(context: Context, userHandleString: String): UserHan
     return android.os.Process.myUserHandle()
 }
 
+object AppWidgetHostHolder {
+    private var host: android.appwidget.AppWidgetHost? = null
+
+    fun get(context: Context): android.appwidget.AppWidgetHost {
+        return host ?: android.appwidget.AppWidgetHost(
+            context.applicationContext,
+            app.olaunchercf.data.Constants.APPWIDGET_HOST_ID
+        ).also { host = it }
+    }
+}
+
+fun maxWidgetRowsForPage(context: Context, pageIndex: Int): Int {
+    val res = context.resources
+    val screenHeightPx = res.displayMetrics.heightPixels
+    val reservedChromePx = dp2px(res, 96)
+    val appsNum = Prefs(context).getPageConfig(pageIndex).appsNum
+    val appsNeededPx = if (appsNum == 0) 0 else appsNum * dp2px(res, 42)
+    val availablePx = (screenHeightPx - reservedChromePx - appsNeededPx).coerceAtLeast(dp2px(res, 80))
+    return (availablePx / dp2px(res, 80)).coerceIn(1, 10)
+}
+
 fun isOlauncherDefault(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val roleManager = context.getSystemService(android.app.role.RoleManager::class.java)
+        if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+            return roleManager.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+        }
+    }
     val launcherPackageName = getDefaultLauncherPackage(context)
     return BuildConfig.APPLICATION_ID == launcherPackageName
 }

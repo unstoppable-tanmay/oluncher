@@ -59,6 +59,7 @@ private const val MINDFUL_APPS = "MINDFUL_APPS"
 private const val HOME_WIDGET_ID = "HOME_WIDGET_ID"
 private const val HOME_WIDGETS = "HOME_WIDGETS"
 private const val HOME_PAGE_COUNT = "HOME_PAGE_COUNT"
+private const val PAGE_CONFIGS = "PAGE_CONFIGS"
 
 class Prefs(val context: Context) {
 
@@ -80,6 +81,10 @@ class Prefs(val context: Context) {
                 is Double -> editor.putInt(key, value.toInt()) // we store everything as int
                 is Float -> editor.putInt(key, value.toInt())
                 is MutableSet<*> -> {
+                    val list = value.filterIsInstance<String>().toSet()
+                    editor.putStringSet(key, list)
+                }
+                is List<*> -> {
                     val list = value.filterIsInstance<String>().toSet()
                     editor.putStringSet(key, list)
                 }
@@ -296,6 +301,32 @@ class Prefs(val context: Context) {
     var homePageCount: Int
         get() = prefs.getInt(HOME_PAGE_COUNT, 2).coerceAtLeast(1)
         set(value) = prefs.edit().putInt(HOME_PAGE_COUNT, value.coerceAtLeast(1)).apply()
+
+    fun getPageConfig(page: Int): PageConfig {
+        val map = loadPageConfigs()
+        return map[page] ?: PageConfig(
+            appsNum = if (page == 0) homeAppsNum else 4,
+            alignment = homeAlignment,
+            alignBottom = homeAlignmentBottom,
+            extendArea = extendHomeAppsArea
+        )
+    }
+
+    fun setPageConfig(page: Int, config: PageConfig) {
+        val map = loadPageConfigs()
+        map[page] = config
+        prefs.edit().putString(PAGE_CONFIGS, Gson().toJson(map)).apply()
+    }
+
+    private fun loadPageConfigs(): MutableMap<Int, PageConfig> {
+        val json = prefs.getString(PAGE_CONFIGS, null) ?: return mutableMapOf()
+        return try {
+            val type = object : TypeToken<MutableMap<Int, PageConfig>>() {}.type
+            Gson().fromJson<MutableMap<Int, PageConfig>>(json, type) ?: mutableMapOf()
+        } catch (_: Exception) {
+            mutableMapOf()
+        }
+    }
 
     var hiddenAppsUpdated: Boolean
         get() = prefs.getBoolean(HIDDEN_APPS_UPDATED, false)
