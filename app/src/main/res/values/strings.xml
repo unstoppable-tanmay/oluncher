@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Olauncher Clutter Free</string>
+    <string name="app_name">olauncher</string>
     <string name="accessibility_service_name">OlauncherCF Actions Service</string>
     <string name="app">App</string>
     <string name="set_as_default_launcher">Set as default launcher</string>
@@ -98,5 +98,21 @@
     <string name="backup">Backup</string>
     <string name="load_backup">Load Backup</string>
     <string name="store_backup">Store Backup</string>
+
+    <string name="mindful_delay_section">Mindful Delay</string>
+    <string name="mindful_delay_seconds">Pause duration (seconds)</string>
+    <string name="mindful_delay_apps">Delayed apps</string>
+    <string name="mindful_delay_prompt">Take a breath before opening %1$s… (%2$ds)</string>
+    <string name="mindful_delay_ready">Ready to open %1$s</string>
+    <string name="mindful_delay_open_anyway">Open anyway</string>
+    <string name="mindful_delay_added">Added %1$s to delayed apps</string>
+    <string name="mindful_delay_removed">Removed %1$s from delayed apps</string>
+
+    <string name="widget_section">Widget</string>
+    <string name="add_widget">Add to Home</string>
+    <string name="add_widget_page2">Add to Page 2</string>
+    <string name="home_pages_count">Home pages</string>
+    <string name="remove_widget">Remove Widget</string>
+    <string name="widget_removed">Widget removed</string>
 
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Olauncher Clutter Free</string>
+    <string name="app_name">olauncher</string>
     <string name="accessibility_service_name">OlauncherCF Actions Service</string>
     <string name="app">App</string>
     <string name="set_as_default_launcher">Set as default launcher</string>

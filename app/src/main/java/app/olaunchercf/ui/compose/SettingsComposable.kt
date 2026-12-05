@@ -9,8 +9,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -61,10 +65,31 @@ object SettingsComposable {
         title: String,
         selected: MutableState<String>,
         fontSize: TextUnit = TextUnit.Unspecified,
+        onDelete: (() -> Unit)? = null,
         items: Array<@Composable (MutableState<Boolean>, (Boolean) -> Unit ) -> Unit>
     ) {
         SettingsTile {
-            SettingsTitle(text = title, fontSize = fontSize)
+            if (onDelete != null) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    SettingsTitle(
+                        text = title,
+                        fontSize = fontSize,
+                        modifier = Modifier.align(CenterStart)
+                    )
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.align(TopEnd).size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Delete",
+                            tint = SettingsTheme.typography.button.color
+                        )
+                    }
+                }
+            } else {
+                SettingsTitle(text = title, fontSize = fontSize)
+            }
             items.forEachIndexed { i, item ->
                 item(mutableStateOf("$title-$i" == selected.value)) { b ->
                     val number = if (b) i else -1

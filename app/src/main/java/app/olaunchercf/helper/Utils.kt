@@ -180,7 +180,34 @@ fun getUserHandleFromString(context: Context, userHandleString: String): UserHan
     return android.os.Process.myUserHandle()
 }
 
+object AppWidgetHostHolder {
+    private var host: android.appwidget.AppWidgetHost? = null
+
+    fun get(context: Context): android.appwidget.AppWidgetHost {
+        return host ?: android.appwidget.AppWidgetHost(
+            context.applicationContext,
+            app.olaunchercf.data.Constants.APPWIDGET_HOST_ID
+        ).also { host = it }
+    }
+}
+
+fun maxWidgetRowsForPage(context: Context, pageIndex: Int): Int {
+    val res = context.resources
+    val screenHeightPx = res.displayMetrics.heightPixels
+    val reservedChromePx = dp2px(res, 96)
+    val appsNum = Prefs(context).getPageConfig(pageIndex).appsNum
+    val appsNeededPx = if (appsNum == 0) 0 else appsNum * dp2px(res, 42)
+    val availablePx = (screenHeightPx - reservedChromePx - appsNeededPx).coerceAtLeast(dp2px(res, 80))
+    return (availablePx / dp2px(res, 80)).coerceIn(1, 10)
+}
+
 fun isOlauncherDefault(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val roleManager = context.getSystemService(android.app.role.RoleManager::class.java)
+        if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+            return roleManager.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+        }
+    }
     val launcherPackageName = getDefaultLauncherPackage(context)
     return BuildConfig.APPLICATION_ID == launcherPackageName
 }
@@ -282,34 +309,6 @@ fun isTablet(context: Context): Boolean {
     val diagonalInches = sqrt(widthInches.toDouble().pow(2.0) + heightInches.toDouble().pow(2.0))
     if (diagonalInches >= 7.0) return true
     return false
-}
-
-fun initActionService(context: Context): ActionService? {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        val actionService = ActionService.instance()
-        if (actionService != null) {
-            return actionService
-        } else {
-            openAccessibilitySettings(context)
-        }
-    } else {
-        showToastLong(context, "This action requires Android P (9) or higher" )
-    }
-
-    return null
-}
-
-fun openAccessibilitySettings(context: Context) {
-    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-    val cs = ComponentName(context.packageName, ActionService::class.java.name).flattenToString()
-    val bundle = Bundle()
-    bundle.putString(":settings:fragment_args_key", cs)
-    intent.apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        putExtra(":settings:fragment_args_key", cs)
-        putExtra(":settings:show_fragment_args", bundle)
-    }
-    context.startActivity(intent)
 }
 
 fun showStatusBar(activity: Activity) {

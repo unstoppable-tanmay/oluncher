@@ -25,20 +25,23 @@ object Constants {
     const val FLAG_SET_CLICK_DATE_APP = 14*/
 
     const val REQUEST_CODE_ENABLE_ADMIN = 666
+    const val REQUEST_CODE_CONFIGURE_WIDGET = 777
 
     const val TRIPLE_TAP_DELAY_MS = 300
     const val LONG_PRESS_DELAY_MS = 500
 
-    const val MAX_HOME_APPS = 15
+    const val MAX_HOME_APPS = 25
     const val TEXT_SIZE_MIN = 10
     const val TEXT_SIZE_MAX = 60
 
     const val BACKUP_WRITE = 1
     const val BACKUP_READ = 2
+    const val APPWIDGET_HOST_ID = 1024
 
     enum class AppDrawerFlag {
         LaunchApp,
         HiddenApps,
+        MindfulApps,
         SetHomeApp,
         SetSwipeLeft,
         SetSwipeRight,
@@ -162,7 +165,6 @@ object Constants {
         LockScreen,
         ShowAppList,
         OpenQuickSettings,
-        ShowRecents,
         ShowNotification;
 
         @Composable
@@ -173,7 +175,6 @@ object Constants {
                 ShowNotification -> stringResource(R.string.show_notifications)
                 ShowAppList -> stringResource(R.string.show_app_list)
                 OpenQuickSettings -> stringResource(R.string.open_quick_settings)
-                ShowRecents -> stringResource(R.string.show_recents)
                 Disabled -> stringResource(R.string.disabled)
             }
         }

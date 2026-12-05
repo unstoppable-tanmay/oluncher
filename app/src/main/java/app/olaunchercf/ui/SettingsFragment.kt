@@ -3,9 +3,13 @@ package app.olaunchercf.ui
 import SettingsTheme
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -16,6 +20,7 @@ import android.view.ViewGroup
 import android.widget.ScrollView
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -61,6 +66,7 @@ class SettingsFragment : Fragment() {
     private lateinit var viewModel: MainViewModel
     private lateinit var deviceManager: DevicePolicyManager
     private lateinit var componentName: ComponentName
+    private lateinit var appWidgetHost: AppWidgetHost
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
@@ -113,6 +119,8 @@ class SettingsFragment : Fragment() {
            R.string.set_as_default_launcher
         }
 
+        val pageCount = remember { mutableStateOf(prefs.homePageCount) }
+
         Column {
             SettingsTopView(
                 stringResource(R.string.app_name),
@@ -120,6 +128,9 @@ class SettingsFragment : Fragment() {
             ) {
                 SimpleTextButton(stringResource(R.string.hidden_apps) ) {
                     showHiddenApps()
+                }
+                SimpleTextButton(stringResource(R.string.mindful_delay_apps) ) {
+                    showMindfulApps()
                 }
                 SimpleTextButton(stringResource(changeLauncherText) ) {
                     resetDefaultLauncher(requireContext())
@@ -187,82 +198,6 @@ class SettingsFragment : Fragment() {
                             state = remember { mutableStateOf(prefs.autoOpenApp) },
                         ) { toggleAutoOpenApp() }
                     },
-                )
-            )
-            SettingsArea(title = stringResource(R.string.homescreen),
-                selected = selected,
-                items = arrayOf(
-                    { open, onChange ->
-                        SettingsNumberItem(
-                            title = stringResource(R.string.apps_on_home_screen),
-                            open = open,
-                            onChange = onChange,
-                            currentSelection = remember { mutableStateOf(prefs.homeAppsNum) },
-                            min = 0,
-                            max = Constants.MAX_HOME_APPS,
-                            onSelect = { j -> updateHomeAppsNum(j) }
-                        )
-                    },
-                    { _, onChange ->
-                        SettingsToggle(
-                            title = stringResource(R.string.show_time),
-                            onChange = onChange,
-                            state = remember { mutableStateOf(prefs.showTime) }
-                        ) { toggleShowTime() }
-                    },
-                    { _, onChange ->
-                        SettingsToggle(
-                            title = stringResource(R.string.show_date),
-                            onChange = onChange,
-                            state = remember { mutableStateOf(prefs.showDate) }
-                        ) { toggleShowDate() }
-                    },
-                    { _, onChange ->
-                        SettingsToggle(
-                            title = stringResource(R.string.lock_home_apps),
-                            onChange = onChange,
-                            state = remember { mutableStateOf(prefs.homeLocked) }
-                        ) { prefs.homeLocked = !prefs.homeLocked }
-                    },
-                    { _, onChange ->
-                        SettingsToggle(
-                            title = stringResource(R.string.extend_home_apps_area),
-                            onChange = onChange,
-                            state = remember { mutableStateOf(prefs.extendHomeAppsArea) }
-                        ) { prefs.extendHomeAppsArea = !prefs.extendHomeAppsArea }
-                    },
-                )
-            )
-            SettingsArea(title = stringResource(R.string.alignment),
-                selected = selected,
-                items = arrayOf(
-                    { open, onChange ->
-                        SettingsItem(
-                            title = stringResource(R.string.home_alignment),
-                            open = open,
-                            onChange = onChange,
-                            currentSelection = remember { mutableStateOf(prefs.homeAlignment) },
-                            values = arrayOf(Constants.Gravity.Left, Constants.Gravity.Center, Constants.Gravity.Right),
-                            onSelect = { gravity -> setHomeAlignment(gravity) }
-                        )
-                    },
-                    { _, onChange ->
-                        SettingsToggle(
-                            title = stringResource(R.string.home_alignment_bottom),
-                            onChange = onChange,
-                            state = remember { mutableStateOf(prefs.homeAlignmentBottom) }
-                        ) { toggleHomeAppsBottom() }
-                    },
-                    { open, onChange ->
-                        SettingsItem(
-                            title = stringResource(R.string.clock_alignment),
-                            open = open,
-                            onChange = onChange,
-                            currentSelection = remember { mutableStateOf(prefs.clockAlignment) },
-                            values = arrayOf(Constants.Gravity.Left, Constants.Gravity.Center, Constants.Gravity.Right),
-                            onSelect = { gravity -> setClockAlignment(gravity) }
-                        )
-                    },
                     { open, onChange ->
                         SettingsItem(
                             title = stringResource(R.string.drawer_alignment),
@@ -273,31 +208,141 @@ class SettingsFragment : Fragment() {
                             onSelect = { j -> viewModel.updateDrawerAlignment(j) }
                         )
                     },
+                    { _, onChange ->
+                        SettingsToggle(
+                            title = stringResource(R.string.lock_home_apps),
+                            onChange = onChange,
+                            state = remember { mutableStateOf(prefs.homeLocked) }
+                        ) { prefs.homeLocked = !prefs.homeLocked }
+                    },
                 )
             )
-            SettingsArea(title = stringResource(R.string.gestures),
+            SettingsArea(title = stringResource(R.string.mindful_delay_section),
                 selected = selected,
                 items = arrayOf(
                     { open, onChange ->
-                        SettingsGestureItem(
-                            title = stringResource(R.string.swipe_left_app),
+                        SettingsNumberItem(
+                            title = stringResource(R.string.mindful_delay_seconds),
                             open = open,
                             onChange = onChange,
-                            currentAction = prefs.swipeLeftAction,
-                            onSelect = { j -> updateGesture(AppDrawerFlag.SetSwipeLeft, j) },
-                            appLabel = prefs.appSwipeLeft.appLabel.ifEmpty { "Camera" },
+                            currentSelection = remember { mutableStateOf(prefs.mindfulDelaySeconds) },
+                            min = 0,
+                            max = 15,
+                            onSelect = { secs -> prefs.mindfulDelaySeconds = secs }
                         )
                     },
-                    { open, onChange ->
-                        SettingsGestureItem(
-                            title = stringResource(R.string.swipe_right_app),
-                            open = open,
-                            onChange = onChange,
-                            currentAction = prefs.swipeRightAction,
-                            onSelect = { j -> updateGesture(AppDrawerFlag.SetSwipeRight, j) },
-                            appLabel = prefs.appSwipeRight.appLabel.ifEmpty { "Phone" },
-                        )
-                    },
+                )
+            )
+            for (pageIndex in 0 until pageCount.value) {
+                val cfgState = remember(pageIndex, pageCount.value) { mutableStateOf(prefs.getPageConfig(pageIndex)) }
+                SettingsArea(
+                    title = "Page ${pageIndex + 1}",
+                    selected = selected,
+                    onDelete = if (pageIndex > 0) {
+                        {
+                            confirmDeletePage(pageIndex) {
+                                pageCount.value = prefs.homePageCount
+                            }
+                        }
+                    } else null,
+                    items = arrayOf(
+                        { open, onChange ->
+                            SettingsNumberItem(
+                                title = stringResource(R.string.apps_on_home_screen),
+                                open = open,
+                                onChange = onChange,
+                                currentSelection = remember(pageIndex, cfgState.value.appsNum) { mutableStateOf(cfgState.value.appsNum) },
+                                min = 0,
+                                max = Constants.MAX_HOME_APPS,
+                                onSelect = { j ->
+                                    val updated = cfgState.value.copy(appsNum = j)
+                                    cfgState.value = updated
+                                    prefs.setPageConfig(pageIndex, updated)
+                                    viewModel.notifyPageConfigChanged()
+                                }
+                            )
+                        },
+                        { open, onChange ->
+                            SettingsItem(
+                                title = stringResource(R.string.home_alignment),
+                                open = open,
+                                onChange = onChange,
+                                currentSelection = remember(pageIndex, cfgState.value.alignment) { mutableStateOf(cfgState.value.alignment) },
+                                values = arrayOf(Constants.Gravity.Left, Constants.Gravity.Center, Constants.Gravity.Right),
+                                onSelect = { gravity ->
+                                    val updated = cfgState.value.copy(alignment = gravity)
+                                    cfgState.value = updated
+                                    prefs.setPageConfig(pageIndex, updated)
+                                    viewModel.notifyPageConfigChanged()
+                                }
+                            )
+                        },
+                        { _, onChange ->
+                            SettingsToggle(
+                                title = stringResource(R.string.home_alignment_bottom),
+                                onChange = onChange,
+                                state = remember(pageIndex, cfgState.value.alignBottom) { mutableStateOf(cfgState.value.alignBottom) }
+                            ) {
+                                val updated = cfgState.value.copy(alignBottom = !cfgState.value.alignBottom)
+                                cfgState.value = updated
+                                prefs.setPageConfig(pageIndex, updated)
+                                viewModel.notifyPageConfigChanged()
+                            }
+                        },
+                        { _, onChange ->
+                            SettingsToggle(
+                                title = stringResource(R.string.extend_home_apps_area),
+                                onChange = onChange,
+                                state = remember(pageIndex, cfgState.value.extendArea) { mutableStateOf(cfgState.value.extendArea) }
+                            ) {
+                                val updated = cfgState.value.copy(extendArea = !cfgState.value.extendArea)
+                                cfgState.value = updated
+                                prefs.setPageConfig(pageIndex, updated)
+                                viewModel.notifyPageConfigChanged()
+                            }
+                        }
+                    )
+                )
+            }
+            if (pageCount.value < 5) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    app.olaunchercf.ui.compose.SettingsComposable.SimpleTextButton("+ Add Page") {
+                        val newCount = (prefs.homePageCount + 1).coerceAtMost(5)
+                        prefs.homePageCount = newCount
+                        pageCount.value = newCount
+                        viewModel.notifyWidgetsChanged()
+                    }
+                }
+            }
+            val gestureItems = mutableListOf<@Composable (androidx.compose.runtime.MutableState<Boolean>, (Boolean) -> Unit) -> Unit>(
+                { open, onChange ->
+                    SettingsGestureItem(
+                        title = stringResource(R.string.swipe_left_app),
+                        open = open,
+                        onChange = onChange,
+                        currentAction = prefs.swipeLeftAction,
+                        onSelect = { j -> updateGesture(AppDrawerFlag.SetSwipeLeft, j) },
+                        appLabel = prefs.appSwipeLeft.appLabel.ifEmpty { "Camera" },
+                    )
+                }
+            )
+            if (pageCount.value == 1) {
+                gestureItems.add { open, onChange ->
+                    SettingsGestureItem(
+                        title = stringResource(R.string.swipe_right_app),
+                        open = open,
+                        onChange = onChange,
+                        currentAction = prefs.swipeRightAction,
+                        onSelect = { j -> updateGesture(AppDrawerFlag.SetSwipeRight, j) },
+                        appLabel = prefs.appSwipeRight.appLabel.ifEmpty { "Phone" },
+                    )
+                }
+            }
+            gestureItems.addAll(
+                listOf(
                     { open, onChange ->
                         SettingsGestureItem(
                             title = stringResource(R.string.swipe_up_app),
@@ -320,26 +365,6 @@ class SettingsFragment : Fragment() {
                     },
                     { open, onChange ->
                         SettingsGestureItem(
-                            title = stringResource(R.string.clock_click_app),
-                            open = open,
-                            onChange = onChange,
-                            currentAction = prefs.clickClockAction,
-                            onSelect = { j -> updateGesture(AppDrawerFlag.SetClickClock, j) },
-                            appLabel = prefs.appClickClock.appLabel.ifEmpty { "Clock" },
-                        )
-                    },
-                    { open, onChange ->
-                        SettingsGestureItem(
-                            title = stringResource(R.string.date_click_app),
-                            open = open,
-                            onChange = onChange,
-                            currentAction = prefs.clickDateAction,
-                            onSelect = { j -> updateGesture(AppDrawerFlag.SetClickDate, j) },
-                            appLabel = prefs.appClickDate.appLabel.ifEmpty { "Calendar" },
-                        )
-                    },
-                    { open, onChange ->
-                        SettingsGestureItem(
                             title = stringResource(R.string.double_tap),
                             open = open,
                             onChange = onChange,
@@ -349,6 +374,10 @@ class SettingsFragment : Fragment() {
                         )
                     }
                 )
+            )
+            SettingsArea(title = stringResource(R.string.gestures),
+                selected = selected,
+                items = gestureItems.toTypedArray()
             )
             SettingsArea(title = getString(R.string.backup),
                 selected = selected,
@@ -387,6 +416,7 @@ class SettingsFragment : Fragment() {
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         componentName = ComponentName(requireContext(), DeviceAdmin::class.java)
+        appWidgetHost = AppWidgetHostHolder.get(requireContext())
         checkAdminPermission()
     }
 
@@ -436,10 +466,47 @@ class SettingsFragment : Fragment() {
         )
     }
 
+    private fun showMindfulApps() {
+        viewModel.getAppList(true)
+        findNavController().navigate(
+            R.id.action_settingsFragment_to_appListFragment,
+            bundleOf("flag" to AppDrawerFlag.MindfulApps.toString())
+        )
+    }
+
+    private fun openWidgetPicker(page: Int) {
+        WidgetPickerDialogFragment.newInstance(page)
+            .show(parentFragmentManager, "widget_picker")
+    }
+
+    private fun confirmDeletePage(pageIndex: Int, onDeleted: () -> Unit) {
+        if (pageIndex <= 0 || prefs.homePageCount <= 1) return
+        AlertDialog.Builder(requireContext())
+            .setTitle("Delete Page ${pageIndex + 1}?")
+            .setMessage("All widgets on this page will be removed.")
+            .setPositiveButton("Delete") { _, _ ->
+                val remaining = prefs.homeWidgets.mapNotNull { w ->
+                    when {
+                        w.page == pageIndex -> {
+                            appWidgetHost.deleteAppWidgetId(w.widgetId)
+                            null
+                        }
+                        w.page > pageIndex -> w.copy(page = w.page - 1)
+                        else -> w
+                    }
+                }.toMutableList()
+                prefs.homeWidgets = remaining
+                prefs.homePageCount = (prefs.homePageCount - 1).coerceAtLeast(1)
+                viewModel.notifyWidgetsChanged()
+                onDeleted()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun checkAdminPermission() {
         val isAdmin: Boolean = deviceManager.isAdminActive(componentName)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
-            prefs.lockModeOn = isAdmin
+        prefs.lockModeOn = isAdmin
     }
 
     private fun updateHomeAppsNum(homeAppsNum: Int) {
@@ -481,6 +548,7 @@ class SettingsFragment : Fragment() {
             AppDrawerFlag.SetDoubleTap -> prefs.doubleTapAction = action
             AppDrawerFlag.SetHomeApp,
                 AppDrawerFlag.HiddenApps,
+                AppDrawerFlag.MindfulApps,
                 AppDrawerFlag.LaunchApp -> {}
         }
 
